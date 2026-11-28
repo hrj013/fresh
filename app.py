@@ -1,76 +1,69 @@
 import calendar
 import time
-from datetime import date, datetime
 from collections import defaultdict
+from datetime import date, timedelta
 from urllib.parse import unquote
 
 import requests
 import streamlit as st
 
+from ui import board, chime, img, pic, say
+
 APP_NAME = "환기요정"
 SIDOS = ["서울", "부산", "대구", "인천", "광주", "대전", "울산", "세종", "경기", "강원",
          "충북", "충남", "전북", "전남", "경북", "경남", "제주"]
 GRADE = {1: "좋음", 2: "보통", 3: "나쁨", 4: "매우나쁨"}
-
-from theme import SEASONS, mix, scene_html, season
-from fairy import fairy_img, say, wander_stage
-
-SEASON = season()
-ACC = SEASONS[SEASON]["acc"]
-ACCD = mix(ACC, "#000000", 0.18)
-LEVELS = ["#F0F0F0", mix(ACC, "#FFFFFF", 0.7), mix(ACC, "#FFFFFF", 0.45), ACC, ACCD]  # 환기 횟수 0 / 1-2 / 3-4 / 5-6 / 7+
-EDGES = ["#E0E0E0", mix(ACC, "#FFFFFF", 0.5), mix(ACC, "#FFFFFF", 0.25), ACCD, mix(ACC, "#000000", 0.32)]
+INK = "#2B2B2B"
+BG = "#FCFCFC"          # 그림 배경색과 똑같이 맞춤
+BTN = "#C3CBD1"         # 시작하기 버튼(그림 속 회청색)
+LEVELS = ["#F1F1F1", "#E3F1EF", "#BFE3DC", "#8CCDC3", "#5AB3A7"]   # 환기 횟수 0 / 1-2 / 3-4 / 5-6 / 7+
+EDGES = ["#DADADA", "#C9E3DF", "#A3D3CA", "#6FBBB0", "#3F9488"]
 
 st.set_page_config(page_title=APP_NAME, page_icon="🧚", layout="centered")
-st.markdown("""
+st.markdown(f"""
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap');
-html, body, [class*="css"], .stApp { font-family: 'Gowun Dodum', sans-serif; color:#4B4B4B; }
-h1, h2, h3, h4, .hero h1, .big, .timer { font-family: 'Jua', sans-serif !important; font-weight: 400 !important; }
-#MainMenu, footer, header {visibility: hidden;}
-.stApp {background:#FFFFFF;}
-.block-container {max-width: 520px; padding-top: 2rem;}
-.scene {position:relative; overflow:hidden; border-radius:28px; margin-bottom:1.5rem;}
-.scene-in {position:relative; z-index:2; text-align:center;}
-.pt {position:absolute; top:-30px; font-size:1.1rem; opacity:.85; z-index:1; animation: fall linear infinite;}
-@keyframes fall {0%{transform:translateY(0) rotate(0)} 100%{transform:translateY(420px) translateX(36px) rotate(300deg)}}
-.hero {padding: 2.2rem 0 0;}
-.hero .logo {font-size:4.4rem; line-height:1;}
-.hero h1 {font-size: 3.4rem; color:@ACCD@; margin:.3rem 0 0; text-shadow:0 2px 0 rgba(255,255,255,.9);}
-.hero p {color:#6B6B6B; margin-top:.3rem; font-size:1.05rem; text-shadow:0 1px 0 rgba(255,255,255,.9);}
-.card {background:#fff; border:2px solid #ECECEC; border-radius:20px; padding:1.3rem 1.4rem; margin:1rem 0; text-align:center;}
-.big {font-size:2.3rem; color:@ACC@; line-height:1.25;}
-.sub {color:#9A9A9A; font-size:.95rem;}
-.timer {font-size:4.2rem; text-align:center; font-variant-numeric: tabular-nums;}
-div.stButton > button {
-  border-radius:16px; height:3.1rem; font-weight:700; font-size:1.05rem;
-  background:#fff; color:@ACCD@; border:2px solid #E8E8E8; border-bottom-width:5px; box-shadow:none;
-  transition: transform .05s;
-}
-div.stButton > button:hover {background:#FAFAFA; border-color:#E8E8E8; color:@ACCD@;}
-div.stButton > button:active {transform: translateY(3px); border-bottom-width:2px;}
-div.stButton > button[kind="primary"] {background:@ACC@; border-color:@ACCD@; color:#fff;}
-div.stButton > button[kind="primary"]:hover {background:@ACC@; color:#fff; border-color:@ACCD@; filter:brightness(1.05);}
-div[data-baseweb="input"], div[data-baseweb="select"] > div {border-radius:14px !important; background:#F7F7F7;}
-.stTabs [data-baseweb="tab"] {font-weight:700;}
-
-.bob {animation: bob 2.4s ease-in-out infinite;}
-@keyframes bob {0%,100%{transform:translateY(0)} 50%{transform:translateY(-14px)}}
-.askrow {display:flex; align-items:flex-end; gap:.7rem; margin:1.1rem 0 .3rem;}
-.askrow img {flex:none;}
-.bubble {position:relative; background:#fff; border:2px solid #E4E4E4; border-radius:18px; padding:.6rem .95rem; font-size:1.05rem; line-height:1.45;}
-.bubble::before {content:""; position:absolute; left:-10px; bottom:16px; border:8px solid transparent; border-right-color:#E4E4E4; border-left:0;}
-.bubble::after {content:""; position:absolute; left:-6.5px; bottom:17.5px; border:6.5px solid transparent; border-right-color:#fff; border-left:0;}
-.stage {position:relative; height:170px; border-radius:24px; overflow:hidden; margin-bottom:.5rem;}
-.wander {position:absolute; animation: wander 16s ease-in-out infinite;}
-@keyframes wander {0%{left:4%;top:42%} 20%{left:58%;top:6%} 40%{left:72%;top:46%} 60%{left:34%;top:52%} 80%{left:12%;top:8%} 100%{left:4%;top:42%}}
-.flip {animation: flip 16s steps(1) infinite;}
-@keyframes flip {0%{transform:scaleX(1)} 40%{transform:scaleX(-1)} 100%{transform:scaleX(-1)}}
-.hero .fairy {margin-top:.2rem;}
-</style>""".replace("@ACCD@", ACCD).replace("@ACC@", ACC), unsafe_allow_html=True)
+@import url('https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&display=swap');
+html, body, [class*="css"], .stApp, button, input, textarea, select {{ font-family: 'Gaegu', sans-serif !important; }}
+.stApp {{ background:{BG}; color:{INK}; }}
+.stApp p, .stApp label, .stApp li {{ font-size:1.2rem; }}
+#MainMenu, footer, header {{ visibility:hidden; }}
+.block-container {{ max-width:520px; padding-top:1.5rem; }}
+.art {{ display:block; margin:0 auto; max-width:100%; }}
+.pic, .board {{ text-align:center; }}
+.board {{ position:relative; margin:0 auto; }}
+.board img {{ width:100%; }}
+.qtext {{ position:absolute; display:flex; flex-direction:column; align-items:center; justify-content:center;
+  text-align:center; font-size:clamp(1.25rem, 5.4vw, 2rem); font-weight:700; line-height:1.25; }}
+.qtext small {{ font-size:.62em; font-weight:400; color:#777; margin-top:.25rem; }}
+.bob {{ animation: bob 2.2s ease-in-out infinite; }}
+@keyframes bob {{ 0%,100% {{ transform:translateY(0) }} 50% {{ transform:translateY(-9px) }} }}
+.askrow {{ display:flex; align-items:flex-end; gap:.7rem; margin:.8rem 0; }}
+.askrow img {{ flex:none; margin:0; }}
+.bubble {{ position:relative; background:#fff; border:2px solid {INK}; border-radius:20px 24px 18px 22px;
+  padding:.55rem .9rem; font-size:1.25rem; line-height:1.4; }}
+.bubble::before {{ content:""; position:absolute; left:-11px; bottom:16px; border:8px solid transparent;
+  border-right-color:{INK}; border-left:0; }}
+.bubble::after {{ content:""; position:absolute; left:-7px; bottom:17.5px; border:6.5px solid transparent;
+  border-right-color:#fff; border-left:0; }}
+.card {{ background:#fff; border:2px solid {INK}; border-radius:20px 24px 18px 22px; padding:.9rem 1.2rem;
+  margin:.8rem 0; text-align:center; }}
+.sub {{ color:#8A8A8A; font-size:1.05rem; }}
+.timer {{ font-size:4rem; font-weight:700; text-align:center; font-variant-numeric: tabular-nums; line-height:1.1; }}
+div.stButton > button {{
+  border-radius:16px 22px 14px 24px / 22px 14px 24px 16px; height:3rem; font-size:1.4rem; font-weight:700;
+  background:#fff; color:{INK}; border:2px solid {INK}; box-shadow:none; }}
+div.stButton > button:hover {{ background:#F4F4F4; color:{INK}; border-color:{INK}; }}
+div.stButton > button[kind="primary"] {{ background:{BTN}; }}
+div.stButton > button[kind="primary"]:hover {{ background:#B6BFC6; color:{INK}; }}
+div[data-baseweb="input"], div[data-baseweb="select"] > div {{ border-radius:14px !important; }}
+.st-key-sfx {{ height:0; overflow:hidden; opacity:0; position:absolute; pointer-events:none; }}
+</style>""", unsafe_allow_html=True)
 
 ss = st.session_state
 ss.setdefault("page", "home")
+ss.setdefault("intro", 0)
+ss.setdefault("step", 0)
+ss.setdefault("ans", {})
 ss.setdefault("user", None)
 ss.setdefault("rec", None)
 ss.setdefault("timer", None)
@@ -138,7 +131,9 @@ def recommend(area_m2, people, windows, pm25_grade):
 
 # ───────────── 타이머 ─────────────
 def start_timer(vent, wait):
-    ss.timer = dict(vent=vent, wait=wait, phase="vent", start=time.time(), end=time.time() + vent * 60)
+    now = time.time()
+    ss.timer = dict(vent=vent, wait=wait, phase="vent", start=now, end=now + vent * 60)
+    ss.sound_evt = "vent"
 
 
 def stop_timer():
@@ -154,10 +149,12 @@ def advance():
     if t["phase"] == "vent":
         save_log(t["vent"])
         t.update(phase="wait", start=now, end=now + t["wait"] * 60)
-        ss.notice = f"🪟 환기 끝! 창문을 닫아주세요. {t['wait']}분 뒤에 다시 알려드릴게요."
+        ss.sound_evt = "wait"
+        ss.notice = f"환기 끝! 창문을 닫아주세요. {t['wait']}분 뒤에 다시 알려줄게요."
     else:
         t.update(phase="vent", start=now, end=now + t["vent"] * 60)
-        ss.notice = f"🌬️ 환기할 시간이에요! 창문을 열어주세요 ({t['vent']}분)."
+        ss.sound_evt = "vent"
+        ss.notice = f"환기할 시간이에요! 창문을 열어주세요 ({t['vent']}분)."
 
 
 def timer_view():
@@ -167,27 +164,35 @@ def timer_view():
         advance()
         st.rerun()
     label = "환기 중" if t["phase"] == "vent" else "대기 중"
-    color = ACC if t["phase"] == "vent" else "#8E9AAF"
     st.markdown(f"<div class='card'><div class='sub'>{label}</div>"
-                f"<div class='timer' style='color:{color}'>{int(remain // 60):02d}:{int(remain % 60):02d}</div></div>",
+                f"<div class='timer'>{int(remain // 60):02d}:{int(remain % 60):02d}</div></div>",
                 unsafe_allow_html=True)
 
 
-# ───────────── 화면: 홈 ─────────────
+def sound_preview():
+    if ss.get("sound_on"):
+        ss.sound_evt = "vent"
+
+
+# ───────────── 화면: 시작 (1번 그림) ─────────────
 def page_home():
-    hero = (f"<div class='hero'>{fairy_img(130, 'bob')}<h1>{APP_NAME}</h1>"
-            "<p>우리 공간에 맞는 환기 시간을 알려줄게요</p></div>")
-    st.markdown(scene_html(360, hero), unsafe_allow_html=True)
-    st.caption(f"🍃 지금은 {SEASONS[SEASON]['label']} 테마예요")
+    st.markdown(f"<div style='margin-top:1.5rem'>{img('start_title', '62%')}</div>", unsafe_allow_html=True)
+    st.markdown(f"<div class='bob' style='margin:.6rem 0 1.2rem'>{img('start_fairy', '92%')}</div>",
+                unsafe_allow_html=True)
     if st.button("시작하기", type="primary", use_container_width=True):
-        go("setup")
-    if st.button("로그인하기", use_container_width=True):
+        ss.intro, ss.step = 0, 0
+        go("intro")
+    if ss.user:
+        if st.button("캘린더 보기", use_container_width=True):
+            go("calendar")
+    elif st.button("로그인하기", use_container_width=True):
         go("login")
 
 
 # ───────────── 화면: 로그인 ─────────────
 def page_login():
-    st.markdown(scene_html(230, f"<div class='hero'>{fairy_img(96, 'bob')}<h1>{APP_NAME}</h1></div>"),
+    st.markdown(img("start_title", "50%"), unsafe_allow_html=True)
+    st.markdown(f"<div class='bob' style='margin:.4rem 0 1rem'>{img('start_fairy', '60%')}</div>",
                 unsafe_allow_html=True)
     tab_in, tab_up = st.tabs(["로그인", "회원가입"])
     with tab_in:
@@ -197,7 +202,8 @@ def page_login():
             try:
                 res = sb().auth.sign_in_with_password({"email": email, "password": pw})
                 ss.user = {"id": res.user.id, "email": res.user.email}
-                go("setup")
+                ss.intro, ss.step = 0, 0
+                go("intro")
             except Exception as e:
                 st.error(f"로그인 실패: {e}")
     with tab_up:
@@ -213,77 +219,110 @@ def page_login():
         go("home")
 
 
-# ───────────── 화면: 입력 + 추천 + 타이머 ─────────────
-def ask(q):
-    st.markdown(say(q, 46), unsafe_allow_html=True)
+# ───────────── 화면: 인사 (2, 3번 그림) ─────────────
+def page_intro():
+    st.markdown(pic("intro1" if ss.intro == 0 else "intro2"), unsafe_allow_html=True)
+    if st.button("확인", type="primary", use_container_width=True):
+        if ss.intro == 0:
+            ss.intro = 1
+        else:
+            ss.page, ss.step = "ask", 0
+        st.rerun()
 
 
-def page_setup():
+# ───────────── 화면: 질문 (4번 그림, 질문 하나씩) ─────────────
+QUESTIONS = ["우리 방은 얼마나 넓어?", "방에 몇 명이 있어?", "열 수 있는 창문은 몇 개야?", "어느 동네에 살아?"]
+
+
+def page_ask():
+    step, ans = ss.step, ss.ans
+    st.markdown(board(f"{QUESTIONS[step]}<small>{step + 1} / {len(QUESTIONS)}</small>"), unsafe_allow_html=True)
+
+    if step == 0:
+        unit = st.radio("면적 단위", ["㎡", "평"], horizontal=True, index=["㎡", "평"].index(ans.get("unit", "㎡")),
+                        label_visibility="collapsed")
+        size = st.number_input(f"공간 크기 ({unit})", min_value=1.0, step=1.0, label_visibility="collapsed",
+                               value=float(ans["size"]) if ans.get("unit") == unit and "size" in ans
+                               else (20.0 if unit == "㎡" else 6.0))
+        values = dict(unit=unit, size=size)
+    elif step == 1:
+        values = dict(people=st.number_input("인원수", min_value=1, step=1, value=int(ans.get("people", 2)),
+                                             label_visibility="collapsed"))
+    elif step == 2:
+        values = dict(windows=st.number_input("창문 개수", min_value=1, step=1, value=int(ans.get("windows", 1)),
+                                              label_visibility="collapsed"))
+    else:
+        sido = st.selectbox("시·도", SIDOS, index=SIDOS.index(ans.get("sido", "대전")), label_visibility="collapsed")
+        try:
+            items = fetch_air(sido)
+            names = [i["stationName"] for i in items]
+            station = st.selectbox("측정소(동네)", names, label_visibility="collapsed")
+            item = next(i for i in items if i["stationName"] == station)
+            grade = to_int(item.get("pm25Grade")) or to_int(item.get("khaiGrade"))
+            info = f"{station} · 초미세먼지 {item.get('pm25Value', '-')}㎍/㎥ ({GRADE.get(grade, '측정 불가')})"
+        except Exception:
+            st.caption("에어코리아 정보를 못 가져왔어요. 오늘 공기는 어때 보이나요?")
+            label = st.select_slider("현재 대기질", list(GRADE.values()), value="보통", label_visibility="collapsed")
+            grade = list(GRADE.values()).index(label) + 1
+            info = f"대기질 {label} (직접 선택)"
+        values = dict(sido=sido, grade=grade, info=info)
+
+    last = step == len(QUESTIONS) - 1
+    c1, c2 = st.columns([1, 2])
+    if c1.button("← 이전", use_container_width=True):
+        if step == 0:
+            ss.page, ss.intro = "intro", 1
+        else:
+            ss.step -= 1
+        st.rerun()
+    if c2.button("환기시간 추천받기" if last else "확인", type="primary", use_container_width=True):
+        ans.update(values)
+        if not last:
+            ss.step += 1
+            st.rerun()
+        area = ans["size"] * 3.3058 if ans["unit"] == "평" else ans["size"]
+        interval, duration = recommend(area, ans["people"], int(ans["windows"]), ans["grade"])
+        ss.rec = dict(interval=interval, duration=duration, info=ans["info"], grade=ans["grade"])
+        go("result")
+
+
+# ───────────── 화면: 추천 결과 ─────────────
+def page_result():
+    r = ss.rec
+    if not r:
+        go("ask")
+    wait = r["interval"] - r["duration"]
+    st.markdown(board(f"<b>{r['interval']}분</b>마다 <b>{r['duration']}분</b> 환기해요!"
+                      f"<small>타이머를 가동하시겠습니까?</small>"), unsafe_allow_html=True)
+    st.caption(f"{r['info']} · {r['duration']}분 환기 → {wait}분 대기를 반복해요")
+    if r["grade"] == 4:
+        st.info("미세먼지가 매우 나빠요. 짧게 환기하고 공기청정기를 함께 사용해보세요.")
+    if st.button("타이머 실행", type="primary", use_container_width=True):
+        start_timer(r["duration"], wait)
+        go("timer")
+    if st.button("다시 입력", use_container_width=True):
+        ss.step = 0
+        go("ask")
+
+
+# ───────────── 화면: 타이머 (5번 환기중 / 6번 대기중) ─────────────
+def page_timer():
+    if not ss.timer:
+        go("result")
     if ss.get("notice"):
         st.toast(ss.pop("notice"))
+    evt = ss.pop("sound_evt", None)
+    if evt and ss.get("sound_on"):
+        with st.container(key="sfx"):
+            st.audio(chime(evt), format="audio/wav", autoplay=True)
 
-    if ss.timer:
-        vent = ss.timer["phase"] == "vent"
-        st.markdown(wander_stage(SEASONS[SEASON]["sky"]), unsafe_allow_html=True)
-        st.markdown(say("창문 활짝! 신선한 공기가 들어오고 있어~ 🌬️" if vent
-                        else "잘했어! 지금은 쉬는 시간이야. 때가 되면 내가 깨워줄게~ 😴"), unsafe_allow_html=True)
-        st.fragment(run_every=1)(timer_view)()
-        if st.button("타이머 종료", use_container_width=True):
-            stop_timer()
-            st.rerun()
-        return
-
-    st.markdown(say("안녕! 나는 <b>환기요정</b>이야 ✨ 몇 가지만 알려주면 딱 맞는 환기 시간을 알려줄게!", 64),
-                unsafe_allow_html=True)
-
-    ask("우리 방은 얼마나 넓어?")
-    unit = st.radio("면적 단위", ["㎡", "평"], horizontal=True, label_visibility="collapsed")
-    size = st.number_input(f"공간 크기 ({unit})", min_value=1.0, value=20.0 if unit == "㎡" else 6.0, step=1.0,
-                           label_visibility="collapsed")
-    ask("그 방에 몇 명이 함께 있어?")
-    people = st.number_input("인원수", min_value=1, value=2, step=1, label_visibility="collapsed")
-    ask("열 수 있는 창문은 몇 개야?")
-    windows = st.number_input("창문 개수", min_value=1, value=1, step=1, label_visibility="collapsed")
-
-    ask("어느 동네에 살아? 가까운 측정소의 공기를 살펴볼게!")
-    sido = st.selectbox("시·도", SIDOS, index=SIDOS.index("대전"), label_visibility="collapsed")
-    grade, station_info = None, ""
-    try:
-        items = fetch_air(sido)
-        names = [i["stationName"] for i in items]
-        station = st.selectbox("측정소(동네)", names, label_visibility="collapsed")
-        item = next(i for i in items if i["stationName"] == station)
-        grade = to_int(item.get("pm25Grade")) or to_int(item.get("khaiGrade"))
-        station_info = f"{station} · 초미세먼지 {item.get('pm25Value', '-')}㎍/㎥ ({GRADE.get(grade, '측정 불가')})"
-    except Exception:
-        ask("앗, 공기 정보를 못 가져왔어 😢 오늘 공기는 어때 보여?")
-        label = st.select_slider("현재 대기질", list(GRADE.values()), value="보통", label_visibility="collapsed")
-        grade = list(GRADE.values()).index(label) + 1
-        station_info = f"대기질 {label} (직접 선택)"
-
-    st.divider()
-    if st.button("환기시간 추천받기", type="primary", use_container_width=True):
-        area = size * 3.3058 if unit == "평" else size
-        ss.rec = dict(zip(("interval", "duration"), recommend(area, people, int(windows), grade)),
-                      info=station_info, grade=grade)
-
-    if ss.rec:
-        r = ss.rec
-        wait = r["interval"] - r["duration"]
-        st.markdown(say(f"<b>{r['interval']}분</b>마다 <b>{r['duration']}분</b>씩 창문을 열어보자! 🌬️", 64),
-                    unsafe_allow_html=True)
-        st.markdown(f"<div class='card'><div class='sub'>추천 환기 시간</div>"
-                    f"<div class='big'>{r['interval']}분마다 {r['duration']}분</div>"
-                    f"<div class='sub'>{r['info']}</div></div>", unsafe_allow_html=True)
-        if r["grade"] == 4:
-            st.info("미세먼지가 매우 나빠요. 짧게 환기하고 공기청정기를 함께 사용해보세요.")
-        st.markdown(say(f"<b>타이머를 가동하시겠습니까?</b><br>{r['duration']}분 환기 → {wait}분 대기를 계속 반복할게!"),
-                    unsafe_allow_html=True)
-        if st.button("타이머 실행", type="primary", use_container_width=True):
-            start_timer(r["duration"], wait)
-            st.rerun()
-    if ss.user is None:
-        st.caption("캘린더 기록은 로그인 후 사용할 수 있어요.")
+    vent = ss.timer["phase"] == "vent"
+    st.markdown(pic("vent" if vent else "wait", "80%"), unsafe_allow_html=True)
+    st.fragment(run_every=1)(timer_view)()
+    st.toggle("🔔 소리 켜기", key="sound_on", on_change=sound_preview)
+    if st.button("타이머 종료", use_container_width=True):
+        stop_timer()
+        go("result")
 
 
 # ───────────── 화면: 캘린더 ─────────────
@@ -291,7 +330,7 @@ def page_setup():
 def day_dialog(d, rows):
     st.markdown(f"#### {d.month}월 {d.day}일")
     if rows:
-        st.markdown(say(f"이 날은 <b>{len(rows)}번</b>, 총 <b>{sum(r['minutes'] for r in rows)}분</b> 환기했어!", 46),
+        st.markdown(say(f"이 날은 <b>{len(rows)}번</b>, 총 <b>{sum(r['minutes'] for r in rows)}분</b> 환기했어!", 56),
                     unsafe_allow_html=True)
         for r in rows:
             c1, c2 = st.columns([4, 1])
@@ -300,7 +339,7 @@ def day_dialog(d, rows):
                 sb().table("ventilation_logs").delete().eq("id", r["id"]).execute()
                 st.rerun()
     else:
-        st.markdown(say("이 날은 기록이 없어. 아래에서 직접 추가할 수 있어!", 46), unsafe_allow_html=True)
+        st.markdown(say("이 날은 기록이 없어. 아래에서 직접 추가할 수 있어!", 56), unsafe_allow_html=True)
     st.divider()
     m = st.number_input("직접 추가 (분)", min_value=1, value=5, step=1)
     if st.button("기록 추가", type="primary", use_container_width=True):
@@ -317,36 +356,34 @@ def page_calendar():
         msg = (f"이번 달엔 {len(logs)}일 동안 <b>{len(rows_all)}번</b>, 총 "
                f"<b>{sum(r['minutes'] for r in rows_all)}분</b> 환기했어!")
         if logs.get(str(date.today())):
-            msg += f" 오늘은 {len(logs[str(date.today())])}번 했네, 최고야 👏"
+            msg += f" 오늘은 {len(logs[str(date.today())])}번 했네, 최고야!"
     else:
-        msg = "이번 달은 아직 기록이 없어. 같이 환기해볼까? 🌬️"
-    st.markdown(say(msg, 64), unsafe_allow_html=True)
+        msg = "이번 달은 아직 기록이 없어. 같이 환기해볼까?"
+    st.markdown(say(msg), unsafe_allow_html=True)
 
     c1, c2, c3 = st.columns([1, 3, 1])
     if c1.button("◀"):
-        ss.cal_month = (first.replace(day=1) - __import__("datetime").timedelta(days=1)).replace(day=1)
+        ss.cal_month = (first - timedelta(days=1)).replace(day=1)
         st.rerun()
     c2.markdown(f"<h3 style='text-align:center;margin:0'>{first.year}년 {first.month}월</h3>", unsafe_allow_html=True)
     if c3.button("▶"):
-        ss.cal_month = (last + __import__("datetime").timedelta(days=1))
+        ss.cal_month = last + timedelta(days=1)
         st.rerun()
 
     css = ["<style>"]
-    cols = st.columns(7)
-    for c, name in zip(cols, "일월화수목금토"):
-        c.markdown(f"<div style='text-align:center;color:#AFAFAF'>{name}</div>", unsafe_allow_html=True)
+    for c, name in zip(st.columns(7), "일월화수목금토"):
+        c.markdown(f"<div style='text-align:center;color:#8A8A8A'>{name}</div>", unsafe_allow_html=True)
 
     clicked = None
     for week in calendar.Calendar(firstweekday=6).monthdatescalendar(first.year, first.month):
-        cols = st.columns(7)
-        for c, d in zip(cols, week):
+        for c, d in zip(st.columns(7), week):
             if d.month != first.month:
                 continue
             n = len(logs.get(str(d), []))
             lv = 0 if n == 0 else 1 if n <= 2 else 2 if n <= 4 else 3 if n <= 6 else 4
             key = f"day_{d.isoformat()}"
             css.append(f".st-key-{key} button{{background:{LEVELS[lv]};border:2px solid {EDGES[lv]};"
-                       f"border-bottom-width:4px;color:{'#fff' if lv >= 3 else '#777'};padding:0;height:2.8rem;}}")
+                       f"color:{'#fff' if lv >= 3 else '#666'};padding:0;height:2.8rem;font-size:1.2rem;}}")
             with c.container(key=key):
                 if st.button(str(d.day), key="b" + key, use_container_width=True):
                     clicked = d
@@ -359,32 +396,30 @@ def page_calendar():
 
 
 # ───────────── 라우팅 ─────────────
-if ss.page in ("setup", "calendar"):
-    nav = st.columns([1, 1, 1])
-    if nav[0].button("🏠 홈", use_container_width=True):
-        go("setup")
+if ss.page not in ("home", "login"):
+    items = [("처음", lambda: go("home"))]
+    if ss.timer:
+        items.append(("타이머", lambda: go("timer")))
     if ss.user:
-        if nav[1].button("📅 캘린더", use_container_width=True):
-            go("calendar")
-        if nav[2].button("로그아웃", use_container_width=True):
+        items.append(("캘린더", lambda: go("calendar")))
+
+        def _logout():
             try:
                 sb().auth.sign_out()
             except Exception:
                 pass
             ss.user = None
             go("home")
+        items.append(("로그아웃", _logout))
     else:
-        if nav[1].button("로그인", use_container_width=True):
-            go("login")
+        items.append(("로그인", lambda: go("login")))
+    for col, (label, fn) in zip(st.columns(len(items)), items):
+        if col.button(label, key=f"nav_{label}", use_container_width=True):
+            fn()
 
-if ss.page == "home":
-    page_home()
-elif ss.page == "login":
-    page_login()
-elif ss.page == "setup":
-    page_setup()
-elif ss.page == "calendar":
-    if ss.user:
-        page_calendar()
-    else:
-        go("login")
+PAGES = dict(home=page_home, login=page_login, intro=page_intro, ask=page_ask,
+             result=page_result, timer=page_timer)
+if ss.page == "calendar":
+    page_calendar() if ss.user else go("login")
+else:
+    PAGES[ss.page]()
