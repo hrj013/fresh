@@ -14,19 +14,40 @@ ASSETS = Path(__file__).parent / "assets"
 BOARD = dict(left=11.8, top=17.4, width=81.3, height=33.8)
 
 
-@st.cache_resource
-def _b64(name):
-    # assets 폴더가 없으면 app.py와 같은 위치에 그림이 있어도 찾아서 씀
+EXTS = (".jpg", ".jpeg", ".png")
+NAMES = ["start_title", "start_fairy", "intro1", "intro2", "ask", "vent", "wait", "avatar"]
+
+
+def _find(name):
+    """assets 폴더 또는 app.py 옆에서 그림을 찾음 (대소문자·확장자 jpg/jpeg/png 상관없이)"""
     for folder in (ASSETS, ASSETS.parent):
-        p = folder / f"{name}.jpg"
-        if p.exists():
-            return base64.b64encode(p.read_bytes()).decode()
-    raise FileNotFoundError(f"그림 파일을 찾을 수 없어요: {name}.jpg (assets 폴더 또는 app.py 옆에 넣어주세요)")
+        if folder.exists():
+            for p in folder.iterdir():
+                if p.stem.lower() == name and p.suffix.lower() in EXTS:
+                    return p
+    return None
+
+
+@st.cache_resource
+def _src(name):
+    p = _find(name)
+    mime = "png" if p.suffix.lower() == ".png" else "jpeg"
+    return f"data:image/{mime};base64," + base64.b64encode(p.read_bytes()).decode()
+
+
+def check_assets():
+    """그림이 빠져 있으면 어떤 파일이 있는지 화면에 보여주고 멈춤"""
+    missing = [n for n in NAMES if _find(n) is None]
+    if missing:
+        st.error("그림 파일을 찾을 수 없어요: " + ", ".join(missing))
+        st.write("지금 앱 폴더에 있는 파일:", sorted(p.name for p in ASSETS.parent.iterdir()))
+        if ASSETS.exists():
+            st.write("assets 폴더 안의 파일:", sorted(p.name for p in ASSETS.iterdir()))
+        st.stop()
 
 
 def img(name, width="100%", cls=""):
-    return (f"<img class='art {cls}' style='width:{width}' "
-            f"src='data:image/jpeg;base64,{_b64(name)}'/>")
+    return f"<img class='art {cls}' style='width:{width}' src='{_src(name)}'/>"
 
 
 def pic(name, width="100%", bob=True):
@@ -44,7 +65,7 @@ def board(html_text):
 def say(text, width=64):
     """요정 + 말풍선 (캘린더 설명용)"""
     return (f"<div class='askrow'><img class='art bob' style='width:{width}px' "
-            f"src='data:image/jpeg;base64,{_b64('avatar')}'/><div class='bubble'>{text}</div></div>")
+            f"src='{_src('avatar')}'/><div class='bubble'>{text}</div></div>")
 
 
 @st.cache_data
