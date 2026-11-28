@@ -16,7 +16,12 @@ BOARD = dict(left=11.8, top=17.4, width=81.3, height=33.8)
 
 @st.cache_resource
 def _b64(name):
-    return base64.b64encode((ASSETS / f"{name}.jpg").read_bytes()).decode()
+    # assets 폴더가 없으면 app.py와 같은 위치에 그림이 있어도 찾아서 씀
+    for folder in (ASSETS, ASSETS.parent):
+        p = folder / f"{name}.jpg"
+        if p.exists():
+            return base64.b64encode(p.read_bytes()).decode()
+    raise FileNotFoundError(f"그림 파일을 찾을 수 없어요: {name}.jpg (assets 폴더 또는 app.py 옆에 넣어주세요)")
 
 
 def img(name, width="100%", cls=""):
