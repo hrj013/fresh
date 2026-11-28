@@ -7,7 +7,7 @@ from urllib.parse import unquote
 import requests
 import streamlit as st
 
-from ui import board, chime, img, pic, say
+from ui import board, check_assets, chime, img, pic, say
 
 APP_NAME = "환기요정"
 SIDOS = ["서울", "부산", "대구", "인천", "광주", "대전", "울산", "세종", "경기", "강원",
@@ -20,6 +20,7 @@ LEVELS = ["#F1F1F1", "#E3F1EF", "#BFE3DC", "#8CCDC3", "#5AB3A7"]   # 환기 횟�
 EDGES = ["#DADADA", "#C9E3DF", "#A3D3CA", "#6FBBB0", "#3F9488"]
 
 st.set_page_config(page_title=APP_NAME, page_icon="🧚", layout="centered")
+check_assets()
 st.markdown(f"""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&display=swap');
