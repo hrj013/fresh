@@ -35,6 +35,8 @@ html, body, [class*="css"], .stApp, button, input, textarea, select {{ font-fami
 .board img {{ width:100%; }}
 .qtext {{ position:absolute; display:flex; flex-direction:column; align-items:center; justify-content:center;
   text-align:center; font-size:clamp(1.25rem, 5.4vw, 2rem); font-weight:700; line-height:1.25; }}
+.rec {{ text-align:center; font-size:clamp(2rem, 9vw, 3rem); font-weight:700; line-height:1.3; margin:1.2rem 0 .2rem; }}
+.rec b {{ font-size:1.15em; }}
 .qtext small {{ font-size:.62em; font-weight:400; color:#777; margin-top:.25rem; }}
 .bob {{ animation: bob 2.2s ease-in-out infinite; }}
 @keyframes bob {{ 0%,100% {{ transform:translateY(0) }} 50% {{ transform:translateY(-9px) }} }}
@@ -58,6 +60,9 @@ div.stButton > button[kind="primary"] {{ background:{BTN}; }}
 div.stButton > button[kind="primary"]:hover {{ background:#B6BFC6; color:{INK}; }}
 div[data-baseweb="input"], div[data-baseweb="select"] > div {{ border-radius:14px !important; }}
 .st-key-sfx {{ height:0; overflow:hidden; opacity:0; position:absolute; pointer-events:none; }}
+.st-key-navbar button {{ opacity:.5; background:transparent; border:1px solid #D5D5D5; height:2.3rem;
+  font-size:1.1rem; font-weight:400; color:#777; border-radius:14px; }}
+.st-key-navbar button:hover {{ opacity:.9; background:#F4F4F4; color:{INK}; border-color:#BDBDBD; }}
 </style>""", unsafe_allow_html=True)
 
 ss = st.session_state
@@ -293,11 +298,14 @@ def page_result():
     if not r:
         go("ask")
     wait = r["interval"] - r["duration"]
-    st.markdown(board(f"<b>{r['interval']}분</b>마다 <b>{r['duration']}분</b> 환기해요!"
-                      f"<small>타이머를 가동하시겠습니까?</small>"), unsafe_allow_html=True)
+    st.markdown(f"<div class='rec'><b>{r['interval']}분</b>에 한 번<br><b>{r['duration']}분</b>씩 환기해요</div>"
+                f"<div class='bob' style='margin:.4rem 0 1rem'>{img('start_fairy', '92%')}</div>",
+                unsafe_allow_html=True)
     st.caption(f"{r['info']} · {r['duration']}분 환기 → {wait}분 대기를 반복해요")
     if r["grade"] == 4:
         st.info("미세먼지가 매우 나빠요. 짧게 환기하고 공기청정기를 함께 사용해보세요.")
+    st.markdown("<div style='text-align:center;font-size:1.5rem;font-weight:700;margin:.6rem 0'>"
+                "타이머를 가동하시겠습니까?</div>", unsafe_allow_html=True)
     if st.button("타이머 실행", type="primary", use_container_width=True):
         start_timer(r["duration"], wait)
         go("timer")
@@ -397,30 +405,34 @@ def page_calendar():
 
 
 # ───────────── 라우팅 ─────────────
-if ss.page not in ("home", "login"):
-    items = [("처음", lambda: go("home"))]
-    if ss.timer:
-        items.append(("타이머", lambda: go("timer")))
-    if ss.user:
-        items.append(("캘린더", lambda: go("calendar")))
-
-        def _logout():
-            try:
-                sb().auth.sign_out()
-            except Exception:
-                pass
-            ss.user = None
-            go("home")
-        items.append(("로그아웃", _logout))
-    else:
-        items.append(("로그인", lambda: go("login")))
-    for col, (label, fn) in zip(st.columns(len(items)), items):
-        if col.button(label, key=f"nav_{label}", use_container_width=True):
-            fn()
-
 PAGES = dict(home=page_home, login=page_login, intro=page_intro, ask=page_ask,
              result=page_result, timer=page_timer)
 if ss.page == "calendar":
     page_calendar() if ss.user else go("login")
 else:
     PAGES[ss.page]()
+
+
+# ───────────── 맨 아래 메뉴 (흐릿하게) ─────────────
+def _logout():
+    try:
+        sb().auth.sign_out()
+    except Exception:
+        pass
+    ss.user = None
+    go("home")
+
+
+if ss.page not in ("home", "login"):
+    items = [("처음으로", lambda: go("home"))]
+    if ss.timer:
+        items.append(("타이머", lambda: go("timer")))
+    if ss.user:
+        items += [("캘린더", lambda: go("calendar")), ("로그아웃", _logout)]
+    else:
+        items.append(("로그인", lambda: go("login")))
+    st.markdown("<div style='height:2rem'></div>", unsafe_allow_html=True)
+    with st.container(key="navbar"):
+        for col, (label, fn) in zip(st.columns(len(items)), items):
+            if col.button(label, key=f"nav_{label}", use_container_width=True):
+                fn()
