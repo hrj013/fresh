@@ -18,53 +18,64 @@ BG = "#FCFCFC"          # 그림 배경색과 똑같이 맞춤
 BTN = "#C3CBD1"         # 시작하기 버튼(그림 속 회청색)
 LEVELS = ["#F1F1F1", "#E3F1EF", "#BFE3DC", "#8CCDC3", "#5AB3A7"]   # 환기 횟수 0 / 1-2 / 3-4 / 5-6 / 7+
 EDGES = ["#DADADA", "#C9E3DF", "#A3D3CA", "#6FBBB0", "#3F9488"]
+MINT_SOFT = "#EEF7F5"   # 요정 몸 색을 살짝 연하게
+SUN = "#FBF1A9"         # 그림 속 반짝이 노란 형광펜 색
+SHAPE = "20px 24px 18px 22px"   # 손으로 그린 듯 살짝 삐뚤어진 둥근 모서리 (모든 상자 공통)
 
 st.set_page_config(page_title=APP_NAME, page_icon="🧚", layout="centered")
 check_assets()
 st.markdown(f"""
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=Jua&display=swap');
-html, body, [class*="css"], .stApp, button, input, textarea, select {{ font-family: 'Gaegu', sans-serif !important; }}
+@import url('https://fonts.googleapis.com/css2?family=Jua&display=swap');
+html, body, [class*="css"], .stApp, button, input, textarea, select {{ font-family: 'Jua', sans-serif !important; }}
+b, strong, h1, h2, h3, h4 {{ font-weight:400 !important; }}
 .stApp {{ background:{BG}; color:{INK}; }}
-.stApp p, .stApp label, .stApp li {{ font-size:1.2rem; }}
+.stApp p, .stApp label, .stApp li {{ font-size:1.1rem; }}
 #MainMenu, footer, header {{ visibility:hidden; }}
 .block-container {{ max-width:520px; padding-top:1.5rem; }}
+/* 그림 */
 .art {{ display:block; margin:0 auto; max-width:100%; }}
 .pic, .board {{ text-align:center; }}
 .board {{ position:relative; margin:0 auto; }}
 .board img {{ width:100%; }}
 .qtext {{ position:absolute; display:flex; flex-direction:column; align-items:center; justify-content:center;
-  text-align:center; font-size:clamp(1.25rem, 5.4vw, 2rem); font-weight:700; line-height:1.25; }}
-.title {{ font-family:'Jua','Gaegu',sans-serif !important; text-align:center; font-weight:400;
-  font-size:clamp(3.2rem, 15vw, 4.6rem); letter-spacing:.06em; line-height:1.1; color:{INK}; }}
+  text-align:center; font-size:clamp(1.3rem, 5.6vw, 2rem); line-height:1.3; }}
+.qtext small {{ font-size:.62em; color:#8A8A8A; margin-top:.25rem; }}
+/* 글씨 */
+.title {{ text-align:center; font-size:clamp(3.2rem, 15vw, 4.6rem); letter-spacing:.06em; line-height:1.1; color:{INK}; }}
 .title span {{ display:inline-block; }}
-.rec {{ text-align:center; font-size:clamp(2rem, 9vw, 3rem); font-weight:700; line-height:1.3; margin:1.2rem 0 .2rem; }}
-.rec b {{ font-size:1.15em; }}
-.qtext small {{ font-size:.62em; font-weight:400; color:#777; margin-top:.25rem; }}
+.rec {{ text-align:center; font-size:clamp(2rem, 9vw, 3rem); line-height:1.35; margin:1.2rem 0 .2rem; }}
+.hl, .rec b, .bubble b, .qtext b {{ background:linear-gradient(transparent 58%, {SUN} 58%); padding:0 .12em; }}
+.sub {{ color:#8A8A8A; font-size:1.05rem; }}
+.timer {{ font-size:4rem; text-align:center; font-variant-numeric: tabular-nums; line-height:1.1; }}
+/* 움직임 */
 .bob {{ animation: bob 2.2s ease-in-out infinite; }}
 @keyframes bob {{ 0%,100% {{ transform:translateY(0) }} 50% {{ transform:translateY(-9px) }} }}
+/* 상자 모양 (말풍선·카드·입력칸 모두 같은 둥근 테두리) */
 .askrow {{ display:flex; align-items:flex-end; gap:.7rem; margin:.8rem 0; }}
 .askrow img {{ flex:none; margin:0; }}
-.bubble {{ position:relative; background:#fff; border:2px solid {INK}; border-radius:20px 24px 18px 22px;
-  padding:.55rem .9rem; font-size:1.25rem; line-height:1.4; }}
+.bubble {{ position:relative; background:#fff; border:2px solid {INK}; border-radius:{SHAPE};
+  padding:.55rem .9rem; font-size:1.2rem; line-height:1.45; }}
 .bubble::before {{ content:""; position:absolute; left:-11px; bottom:16px; border:8px solid transparent;
   border-right-color:{INK}; border-left:0; }}
 .bubble::after {{ content:""; position:absolute; left:-7px; bottom:17.5px; border:6.5px solid transparent;
   border-right-color:#fff; border-left:0; }}
-.card {{ background:#fff; border:2px solid {INK}; border-radius:20px 24px 18px 22px; padding:.9rem 1.2rem;
+.card {{ background:{MINT_SOFT}; border:2px solid {INK}; border-radius:{SHAPE}; padding:.9rem 1.2rem;
   margin:.8rem 0; text-align:center; }}
-.sub {{ color:#8A8A8A; font-size:1.05rem; }}
-.timer {{ font-size:4rem; font-weight:700; text-align:center; font-variant-numeric: tabular-nums; line-height:1.1; }}
+div[data-baseweb="input"], div[data-baseweb="select"] > div {{
+  border:2px solid {INK} !important; border-radius:16px !important; background:#fff !important; }}
+div[data-baseweb="input"] input {{ font-size:1.15rem; }}
+.stTabs [data-baseweb="tab"] {{ font-size:1.3rem; }}
+/* 버튼 */
 div.stButton > button {{
-  border-radius:16px 22px 14px 24px / 22px 14px 24px 16px; height:3rem; font-size:1.4rem; font-weight:700;
+  border-radius:16px 22px 14px 24px / 22px 14px 24px 16px; height:3rem; font-size:1.35rem; font-weight:400;
   background:#fff; color:{INK}; border:2px solid {INK}; box-shadow:none; }}
-div.stButton > button:hover {{ background:#F4F4F4; color:{INK}; border-color:{INK}; }}
+div.stButton > button:hover {{ background:{MINT_SOFT}; color:{INK}; border-color:{INK}; }}
 div.stButton > button[kind="primary"] {{ background:{BTN}; }}
 div.stButton > button[kind="primary"]:hover {{ background:#B6BFC6; color:{INK}; }}
-div[data-baseweb="input"], div[data-baseweb="select"] > div {{ border-radius:14px !important; }}
 .st-key-sfx {{ height:0; overflow:hidden; opacity:0; position:absolute; pointer-events:none; }}
 .st-key-navbar button {{ opacity:.5; background:transparent; border:1px solid #D5D5D5; height:2.3rem;
-  font-size:1.1rem; font-weight:400; color:#777; border-radius:14px; }}
+  font-size:1.1rem; color:#777; border-radius:14px; }}
 .st-key-navbar button:hover {{ opacity:.9; background:#F4F4F4; color:{INK}; border-color:#BDBDBD; }}
 </style>""", unsafe_allow_html=True)
 
@@ -338,8 +349,8 @@ def page_result():
     st.caption(f"{r['info']} · {r['duration']}분 환기 → {wait}분 대기를 반복해요")
     if r["grade"] == 4:
         st.info("미세먼지가 매우 나빠요. 짧게 환기하고 공기청정기를 함께 사용해보세요.")
-    st.markdown("<div style='text-align:center;font-size:1.5rem;font-weight:700;margin:.6rem 0'>"
-                "타이머를 가동하시겠습니까?</div>", unsafe_allow_html=True)
+    st.markdown("<div style='text-align:center;font-size:1.6rem;margin:.6rem 0'>"
+                "<span class='hl'>타이머를 가동하시겠습니까?</span></div>", unsafe_allow_html=True)
     if st.button("타이머 실행", type="primary", use_container_width=True):
         start_timer(r["duration"], wait)
         go("timer")
