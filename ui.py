@@ -15,7 +15,7 @@ BOARD = dict(left=11.8, top=17.4, width=81.3, height=33.8)
 
 
 EXTS = (".jpg", ".jpeg", ".png")
-NAMES = ["start_title", "start_fairy", "intro1", "intro2", "ask", "vent", "wait", "avatar"]
+NAMES = ["start_fairy", "intro1", "intro2", "ask", "vent", "wait", "avatar"]
 
 
 def _find(name):
