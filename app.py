@@ -23,7 +23,7 @@ st.set_page_config(page_title=APP_NAME, page_icon="🧚", layout="centered")
 check_assets()
 st.markdown(f"""
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=Poor+Story&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=Jua&display=swap');
 html, body, [class*="css"], .stApp, button, input, textarea, select {{ font-family: 'Gaegu', sans-serif !important; }}
 .stApp {{ background:{BG}; color:{INK}; }}
 .stApp p, .stApp label, .stApp li {{ font-size:1.2rem; }}
@@ -35,9 +35,9 @@ html, body, [class*="css"], .stApp, button, input, textarea, select {{ font-fami
 .board img {{ width:100%; }}
 .qtext {{ position:absolute; display:flex; flex-direction:column; align-items:center; justify-content:center;
   text-align:center; font-size:clamp(1.25rem, 5.4vw, 2rem); font-weight:700; line-height:1.25; }}
-.title {{ font-family:'Poor Story','Gaegu',sans-serif !important; text-align:center; font-weight:400;
-  font-size:clamp(3.2rem, 15vw, 4.6rem); letter-spacing:.1em; line-height:1.1; color:{INK};
-  -webkit-text-stroke:.8px {INK}; }}
+.title {{ font-family:'Jua','Gaegu',sans-serif !important; text-align:center; font-weight:400;
+  font-size:clamp(3.2rem, 15vw, 4.6rem); letter-spacing:.06em; line-height:1.1; color:{INK}; }}
+.title span {{ display:inline-block; }}
 .rec {{ text-align:center; font-size:clamp(2rem, 9vw, 3rem); font-weight:700; line-height:1.3; margin:1.2rem 0 .2rem; }}
 .rec b {{ font-size:1.15em; }}
 .qtext small {{ font-size:.62em; font-weight:400; color:#777; margin-top:.25rem; }}
@@ -77,6 +77,15 @@ ss.setdefault("user", None)
 ss.setdefault("rec", None)
 ss.setdefault("timer", None)
 ss.setdefault("cal_month", date.today().replace(day=1))
+
+
+def title_html(size="clamp(3.2rem, 15vw, 4.6rem)", margin="2rem 0 .8rem"):
+    """제목 글자를 아치(무지개) 모양으로 휘어지게 배치"""
+    n = len(APP_NAME)
+    spans = "".join(
+        f"<span style='transform:translateY({0.1 * (i - (n - 1) / 2) ** 2:.2f}em) "
+        f"rotate({10 * (i - (n - 1) / 2):.0f}deg)'>{ch}</span>" for i, ch in enumerate(APP_NAME))
+    return f"<div class='title' style='font-size:{size};margin:{margin}'>{spans}</div>"
 
 
 def go(page):
@@ -185,7 +194,7 @@ def sound_preview():
 
 # ───────────── 화면: 시작 (1번 그림) ─────────────
 def page_home():
-    st.markdown(f"<div class='title' style='margin-top:2rem'>{APP_NAME}</div>", unsafe_allow_html=True)
+    st.markdown(title_html(), unsafe_allow_html=True)
     st.markdown(f"<div class='bob' style='margin:.6rem 0 1.2rem'>{img('start_fairy', '92%')}</div>",
                 unsafe_allow_html=True)
     if st.button("시작하기", type="primary", use_container_width=True):
@@ -200,8 +209,7 @@ def page_home():
 
 # ───────────── 화면: 로그인 ─────────────
 def page_login():
-    st.markdown(f"<div class='title' style='font-size:clamp(2.6rem, 12vw, 3.6rem)'>{APP_NAME}</div>",
-                unsafe_allow_html=True)
+    st.markdown(title_html("clamp(2.6rem, 12vw, 3.6rem)", ".5rem 0 .6rem"), unsafe_allow_html=True)
     st.markdown(f"<div class='bob' style='margin:.4rem 0 1rem'>{img('start_fairy', '60%')}</div>",
                 unsafe_allow_html=True)
     tab_in, tab_up, tab_pw = st.tabs(["로그인", "회원가입", "비밀번호 찾기"])
