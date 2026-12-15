@@ -23,7 +23,7 @@ st.set_page_config(page_title=APP_NAME, page_icon="🧚", layout="centered")
 check_assets()
 st.markdown(f"""
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=Hi+Melody&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=Poor+Story&display=swap');
 html, body, [class*="css"], .stApp, button, input, textarea, select {{ font-family: 'Gaegu', sans-serif !important; }}
 .stApp {{ background:{BG}; color:{INK}; }}
 .stApp p, .stApp label, .stApp li {{ font-size:1.2rem; }}
@@ -35,8 +35,9 @@ html, body, [class*="css"], .stApp, button, input, textarea, select {{ font-fami
 .board img {{ width:100%; }}
 .qtext {{ position:absolute; display:flex; flex-direction:column; align-items:center; justify-content:center;
   text-align:center; font-size:clamp(1.25rem, 5.4vw, 2rem); font-weight:700; line-height:1.25; }}
-.title {{ font-family:'Hi Melody','Gaegu',sans-serif !important; text-align:center; font-weight:400;
-  font-size:clamp(3.2rem, 15vw, 4.6rem); letter-spacing:.12em; line-height:1.1; color:{INK}; }}
+.title {{ font-family:'Poor Story','Gaegu',sans-serif !important; text-align:center; font-weight:400;
+  font-size:clamp(3.2rem, 15vw, 4.6rem); letter-spacing:.1em; line-height:1.1; color:{INK};
+  -webkit-text-stroke:.8px {INK}; }}
 .rec {{ text-align:center; font-size:clamp(2rem, 9vw, 3rem); font-weight:700; line-height:1.3; margin:1.2rem 0 .2rem; }}
 .rec b {{ font-size:1.15em; }}
 .qtext small {{ font-size:.62em; font-weight:400; color:#777; margin-top:.25rem; }}
