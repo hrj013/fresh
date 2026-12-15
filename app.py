@@ -18,8 +18,6 @@ BG = "#FCFCFC"          # 그림 배경색과 똑같이 맞춤
 BTN = "#C3CBD1"         # 시작하기 버튼(그림 속 회청색)
 LEVELS = ["#F1F1F1", "#E3F1EF", "#BFE3DC", "#8CCDC3", "#5AB3A7"]   # 환기 횟수 0 / 1-2 / 3-4 / 5-6 / 7+
 EDGES = ["#DADADA", "#C9E3DF", "#A3D3CA", "#6FBBB0", "#3F9488"]
-MINT_SOFT = "#EEF7F5"   # 요정 몸 색을 살짝 연하게
-SUN = "#FBF1A9"         # 그림 속 반짝이 노란 형광펜 색
 SHAPE = "20px 24px 18px 22px"   # 손으로 그린 듯 살짝 삐뚤어진 둥근 모서리 (모든 상자 공통)
 
 st.set_page_config(page_title=APP_NAME, page_icon="🧚", layout="centered")
@@ -45,7 +43,7 @@ b, strong, h1, h2, h3, h4 {{ font-weight:400 !important; }}
 .title {{ text-align:center; font-size:clamp(3.2rem, 15vw, 4.6rem); letter-spacing:.06em; line-height:1.1; color:{INK}; }}
 .title span {{ display:inline-block; }}
 .rec {{ text-align:center; font-size:clamp(2rem, 9vw, 3rem); line-height:1.35; margin:1.2rem 0 .2rem; }}
-.hl, .rec b, .bubble b, .qtext b {{ background:linear-gradient(transparent 58%, {SUN} 58%); padding:0 .12em; }}
+.rec b {{ font-size:1.15em; }}
 .sub {{ color:#8A8A8A; font-size:1.05rem; }}
 .timer {{ font-size:4rem; text-align:center; font-variant-numeric: tabular-nums; line-height:1.1; }}
 /* 움직임 */
@@ -60,17 +58,14 @@ b, strong, h1, h2, h3, h4 {{ font-weight:400 !important; }}
   border-right-color:{INK}; border-left:0; }}
 .bubble::after {{ content:""; position:absolute; left:-7px; bottom:17.5px; border:6.5px solid transparent;
   border-right-color:#fff; border-left:0; }}
-.card {{ background:{MINT_SOFT}; border:2px solid {INK}; border-radius:{SHAPE}; padding:.9rem 1.2rem;
+.card {{ background:#fff; border:2px solid {INK}; border-radius:{SHAPE}; padding:.9rem 1.2rem;
   margin:.8rem 0; text-align:center; }}
-div[data-baseweb="input"], div[data-baseweb="select"] > div {{
-  border:2px solid {INK} !important; border-radius:16px !important; background:#fff !important; }}
-div[data-baseweb="input"] input {{ font-size:1.15rem; }}
-.stTabs [data-baseweb="tab"] {{ font-size:1.3rem; }}
+.stTabs [data-baseweb="tab"] {{ font-size:1.25rem; }}
 /* 버튼 */
 div.stButton > button {{
   border-radius:16px 22px 14px 24px / 22px 14px 24px 16px; height:3rem; font-size:1.35rem; font-weight:400;
   background:#fff; color:{INK}; border:2px solid {INK}; box-shadow:none; }}
-div.stButton > button:hover {{ background:{MINT_SOFT}; color:{INK}; border-color:{INK}; }}
+div.stButton > button:hover {{ background:#F4F4F4; color:{INK}; border-color:{INK}; }}
 div.stButton > button[kind="primary"] {{ background:{BTN}; }}
 div.stButton > button[kind="primary"]:hover {{ background:#B6BFC6; color:{INK}; }}
 .st-key-sfx {{ height:0; overflow:hidden; opacity:0; position:absolute; pointer-events:none; }}
@@ -350,7 +345,7 @@ def page_result():
     if r["grade"] == 4:
         st.info("미세먼지가 매우 나빠요. 짧게 환기하고 공기청정기를 함께 사용해보세요.")
     st.markdown("<div style='text-align:center;font-size:1.6rem;margin:.6rem 0'>"
-                "<span class='hl'>타이머를 가동하시겠습니까?</span></div>", unsafe_allow_html=True)
+                "타이머를 가동하시겠습니까?</div>", unsafe_allow_html=True)
     if st.button("타이머 실행", type="primary", use_container_width=True):
         start_timer(r["duration"], wait)
         go("timer")
