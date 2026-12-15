@@ -23,7 +23,7 @@ st.set_page_config(page_title=APP_NAME, page_icon="🧚", layout="centered")
 check_assets()
 st.markdown(f"""
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=Hi+Melody&display=swap');
 html, body, [class*="css"], .stApp, button, input, textarea, select {{ font-family: 'Gaegu', sans-serif !important; }}
 .stApp {{ background:{BG}; color:{INK}; }}
 .stApp p, .stApp label, .stApp li {{ font-size:1.2rem; }}
@@ -35,6 +35,8 @@ html, body, [class*="css"], .stApp, button, input, textarea, select {{ font-fami
 .board img {{ width:100%; }}
 .qtext {{ position:absolute; display:flex; flex-direction:column; align-items:center; justify-content:center;
   text-align:center; font-size:clamp(1.25rem, 5.4vw, 2rem); font-weight:700; line-height:1.25; }}
+.title {{ font-family:'Hi Melody','Gaegu',sans-serif !important; text-align:center; font-weight:400;
+  font-size:clamp(3.2rem, 15vw, 4.6rem); letter-spacing:.12em; line-height:1.1; color:{INK}; }}
 .rec {{ text-align:center; font-size:clamp(2rem, 9vw, 3rem); font-weight:700; line-height:1.3; margin:1.2rem 0 .2rem; }}
 .rec b {{ font-size:1.15em; }}
 .qtext small {{ font-size:.62em; font-weight:400; color:#777; margin-top:.25rem; }}
@@ -182,7 +184,7 @@ def sound_preview():
 
 # ───────────── 화면: 시작 (1번 그림) ─────────────
 def page_home():
-    st.markdown(f"<div style='margin-top:1.5rem'>{img('start_title', '62%')}</div>", unsafe_allow_html=True)
+    st.markdown(f"<div class='title' style='margin-top:2rem'>{APP_NAME}</div>", unsafe_allow_html=True)
     st.markdown(f"<div class='bob' style='margin:.6rem 0 1.2rem'>{img('start_fairy', '92%')}</div>",
                 unsafe_allow_html=True)
     if st.button("시작하기", type="primary", use_container_width=True):
@@ -197,10 +199,11 @@ def page_home():
 
 # ───────────── 화면: 로그인 ─────────────
 def page_login():
-    st.markdown(img("start_title", "50%"), unsafe_allow_html=True)
+    st.markdown(f"<div class='title' style='font-size:clamp(2.6rem, 12vw, 3.6rem)'>{APP_NAME}</div>",
+                unsafe_allow_html=True)
     st.markdown(f"<div class='bob' style='margin:.4rem 0 1rem'>{img('start_fairy', '60%')}</div>",
                 unsafe_allow_html=True)
-    tab_in, tab_up = st.tabs(["로그인", "회원가입"])
+    tab_in, tab_up, tab_pw = st.tabs(["로그인", "회원가입", "비밀번호 찾기"])
     with tab_in:
         email = st.text_input("이메일", key="li_e")
         pw = st.text_input("비밀번호", type="password", key="li_p")
@@ -221,6 +224,28 @@ def page_login():
                 st.success("가입 완료! 메일 인증이 필요하면 인증 후 로그인해주세요.")
             except Exception as e:
                 st.error(f"가입 실패: {e}")
+    with tab_pw:
+        st.caption("가입한 이메일로 인증번호를 보내드려요. 아이디는 가입한 이메일이에요.")
+        email = st.text_input("가입한 이메일", key="pw_e")
+        if st.button("인증번호 받기", use_container_width=True):
+            try:
+                sb().auth.reset_password_for_email(email)
+                ss.pw_sent = email
+                st.success("메일을 보냈어요! 메일에 적힌 인증번호를 아래에 입력해주세요. (스팸함도 확인해주세요)")
+            except Exception as e:
+                st.error(f"메일 보내기 실패: {e}")
+        if ss.get("pw_sent"):
+            code = st.text_input("인증번호", key="pw_c")
+            new_pw = st.text_input("새 비밀번호 (6자 이상)", type="password", key="pw_n")
+            if st.button("비밀번호 바꾸기", type="primary", use_container_width=True):
+                try:
+                    sb().auth.verify_otp({"email": ss.pw_sent, "token": code.strip(), "type": "recovery"})
+                    sb().auth.update_user({"password": new_pw})
+                    sb().auth.sign_out()
+                    ss.pop("pw_sent", None)
+                    st.success("비밀번호를 바꿨어요! 로그인 탭에서 새 비밀번호로 로그인해주세요.")
+                except Exception as e:
+                    st.error(f"바꾸지 못했어요: {e}")
     if st.button("← 처음으로"):
         go("home")
 
@@ -359,7 +384,11 @@ def day_dialog(d, rows):
 def page_calendar():
     first = ss.cal_month
     last = date(first.year, first.month, calendar.monthrange(first.year, first.month)[1])
-    logs = month_logs(first, last)
+    try:
+        logs = month_logs(first, last)
+    except Exception as e:
+        st.error(f"기록을 불러오지 못했어요: {e}")
+        st.stop()
     rows_all = [r for v in logs.values() for r in v]
     if rows_all:
         msg = (f"이번 달엔 {len(logs)}일 동안 <b>{len(rows_all)}번</b>, 총 "
