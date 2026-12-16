@@ -16,8 +16,9 @@ GRADE = {1: "좋음", 2: "보통", 3: "나쁨", 4: "매우나쁨"}
 INK = "#2B2B2B"
 BG = "#FCFCFC"          # 그림 배경색과 똑같이 맞춤
 BTN = "#C3CBD1"         # 시작하기 버튼(그림 속 회청색)
-LEVELS = ["#F3F3F3", "#BDE8DF", "#7FD1C0", "#3DB39F", "#23806F"]   # 환기 횟수 0 / 1-2 / 3-4 / 5-6 / 7+
-EDGES = ["#DCDCDC", "#8FD0C3", "#4FB8A4", "#2A8C7A", "#175C50"]
+LEVELS = ["#FFFFFF", "#A6E3D5", "#6CC7B3", "#36AA94", "#1E8572", "#126152"]   # 없음 / 1분~ / 5분~ / 15분~ / 30분~ / 60분~
+EDGES = ["#E0E0E0", "#6DBFAE", "#3C9F8B", "#1F7C69", "#0F5C4D", "#0A4338"]
+LABELS = ["기록 없음", "1분~", "5분~", "15분~", "30분~", "60분~"]
 SHAPE = "20px 24px 18px 22px"   # 손으로 그린 듯 살짝 삐뚤어진 둥근 모서리 (모든 상자 공통)
 
 st.set_page_config(page_title=APP_NAME, page_icon="🧚", layout="centered")
@@ -435,22 +436,24 @@ def page_calendar():
         for c, d in zip(st.columns(7), week):
             if d.month != first.month:
                 continue
-            n = len(logs.get(str(d), []))
-            lv = 0 if n == 0 else 1 if n <= 2 else 2 if n <= 4 else 3 if n <= 6 else 4
+            mins = sum(r["minutes"] for r in logs.get(str(d), []))   # 그날 환기한 총 시간(분)
+            lv = 0 if mins <= 0 else 1 if mins < 5 else 2 if mins < 15 else 3 if mins < 30 else 4 if mins < 60 else 5
             key = f"day_{d.isoformat()}"
             css.append(f".st-key-{key} button{{background:{LEVELS[lv]};border:2px solid {EDGES[lv]};"
-                       f"color:{'#fff' if lv >= 2 else '#666'};padding:0;height:2.8rem;font-size:1.2rem;}}")
+                       f"color:{'#fff' if lv >= 3 else '#555' if lv else '#9A9A9A'};padding:0;height:2.8rem;font-size:1.2rem;}}")
             with c.container(key=key):
                 if st.button(str(d.day), key="b" + key, use_container_width=True):
                     clicked = d
     css.append("</style>")
     st.markdown("".join(css), unsafe_allow_html=True)
 
-    legend = "".join(f"<span style='display:inline-block;width:1.3rem;height:1.3rem;border-radius:6px;"
-                     f"background:{LEVELS[i]};border:2px solid {EDGES[i]};margin:0 3px;vertical-align:middle'></span>"
-                     for i in range(5))
-    st.markdown(f"<div style='text-align:center;margin-top:.8rem'>적음 {legend} 많음</div>", unsafe_allow_html=True)
-    st.caption("색이 진할수록 환기를 많이 한 날이에요 · 날짜를 누르면 상세 기록을 볼 수 있어요")
+    legend = "".join(
+        f"<span style='display:inline-block;text-align:center;margin:0 4px'>"
+        f"<span style='display:block;width:1.6rem;height:1.6rem;border-radius:7px;margin:0 auto;"
+        f"background:{LEVELS[i]};border:2px solid {EDGES[i]}'></span>"
+        f"<span style='font-size:.8rem;color:#8A8A8A'>{LABELS[i]}</span></span>" for i in range(6))
+    st.markdown(f"<div style='text-align:center;margin-top:.8rem'>{legend}</div>", unsafe_allow_html=True)
+    st.caption("그날 환기한 시간이 길수록 색이 진해져요 · 날짜를 누르면 상세 기록을 볼 수 있어요")
     if clicked:
         day_dialog(clicked, logs.get(str(clicked), []))
 
