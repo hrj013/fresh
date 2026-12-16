@@ -16,8 +16,8 @@ GRADE = {1: "좋음", 2: "보통", 3: "나쁨", 4: "매우나쁨"}
 INK = "#2B2B2B"
 BG = "#FCFCFC"          # 그림 배경색과 똑같이 맞춤
 BTN = "#C3CBD1"         # 시작하기 버튼(그림 속 회청색)
-LEVELS = ["#F1F1F1", "#E3F1EF", "#BFE3DC", "#8CCDC3", "#5AB3A7"]   # 환기 횟수 0 / 1-2 / 3-4 / 5-6 / 7+
-EDGES = ["#DADADA", "#C9E3DF", "#A3D3CA", "#6FBBB0", "#3F9488"]
+LEVELS = ["#F3F3F3", "#BDE8DF", "#7FD1C0", "#3DB39F", "#23806F"]   # 환기 횟수 0 / 1-2 / 3-4 / 5-6 / 7+
+EDGES = ["#DCDCDC", "#8FD0C3", "#4FB8A4", "#2A8C7A", "#175C50"]
 SHAPE = "20px 24px 18px 22px"   # 손으로 그린 듯 살짝 삐뚤어진 둥근 모서리 (모든 상자 공통)
 
 st.set_page_config(page_title=APP_NAME, page_icon="🧚", layout="centered")
@@ -25,7 +25,7 @@ check_assets()
 st.markdown(f"""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Jua&display=swap');
-html, body, [class*="css"], .stApp, button, input, textarea, select {{ font-family: 'Jua', sans-serif !important; }}
+html, body, body *:not([data-testid="stIconMaterial"]) {{ font-family: 'Jua', sans-serif !important; }}
 b, strong, h1, h2, h3, h4 {{ font-weight:400 !important; }}
 .stApp {{ background:{BG}; color:{INK}; }}
 .stApp p, .stApp label, .stApp li {{ font-size:1.1rem; }}
@@ -439,13 +439,17 @@ def page_calendar():
             lv = 0 if n == 0 else 1 if n <= 2 else 2 if n <= 4 else 3 if n <= 6 else 4
             key = f"day_{d.isoformat()}"
             css.append(f".st-key-{key} button{{background:{LEVELS[lv]};border:2px solid {EDGES[lv]};"
-                       f"color:{'#fff' if lv >= 3 else '#666'};padding:0;height:2.8rem;font-size:1.2rem;}}")
+                       f"color:{'#fff' if lv >= 2 else '#666'};padding:0;height:2.8rem;font-size:1.2rem;}}")
             with c.container(key=key):
                 if st.button(str(d.day), key="b" + key, use_container_width=True):
                     clicked = d
     css.append("</style>")
     st.markdown("".join(css), unsafe_allow_html=True)
 
+    legend = "".join(f"<span style='display:inline-block;width:1.3rem;height:1.3rem;border-radius:6px;"
+                     f"background:{LEVELS[i]};border:2px solid {EDGES[i]};margin:0 3px;vertical-align:middle'></span>"
+                     for i in range(5))
+    st.markdown(f"<div style='text-align:center;margin-top:.8rem'>적음 {legend} 많음</div>", unsafe_allow_html=True)
     st.caption("색이 진할수록 환기를 많이 한 날이에요 · 날짜를 누르면 상세 기록을 볼 수 있어요")
     if clicked:
         day_dialog(clicked, logs.get(str(clicked), []))
