@@ -7,7 +7,7 @@ from urllib.parse import unquote
 import requests
 import streamlit as st
 
-from ui import board, check_assets, chime, img, say, talk
+from ui import board, check_assets, chime, img, pic, say, talk
 
 APP_NAME = "환기요정"
 SIDOS = ["서울", "부산", "대구", "인천", "광주", "대전", "울산", "세종", "경기", "강원",
@@ -370,7 +370,7 @@ def page_timer():
             st.audio(chime(evt), format="audio/wav", autoplay=True)
 
     vent = ss.timer["phase"] == "vent"
-    st.markdown(talk("vent" if vent else "wait", "80%"), unsafe_allow_html=True)
+    st.markdown(pic("vent" if vent else "wait", "80%"), unsafe_allow_html=True)
     st.fragment(run_every=1)(timer_view)()
     st.toggle("🔔 소리 켜기", key="sound_on", on_change=sound_preview)
     if st.button("타이머 종료", use_container_width=True):
