@@ -439,8 +439,10 @@ def page_calendar():
             mins = sum(r["minutes"] for r in logs.get(str(d), []))   # 그날 환기한 총 시간(분)
             lv = 0 if mins <= 0 else 1 if mins < 5 else 2 if mins < 15 else 3 if mins < 30 else 4 if mins < 60 else 5
             key = f"day_{d.isoformat()}"
-            css.append(f".st-key-{key} button{{background:{LEVELS[lv]};border:2px solid {EDGES[lv]};"
-                       f"color:{'#fff' if lv >= 3 else '#555' if lv else '#9A9A9A'};padding:0;height:2.8rem;font-size:1.2rem;}}")
+            txt = "#fff" if lv >= 3 else "#555" if lv else "#9A9A9A"
+            css.append(f".st-key-{key} div.stButton > button{{background:{LEVELS[lv]} !important;"
+                       f"border:2px solid {EDGES[lv]} !important;color:{txt} !important;"
+                       f"padding:0;height:2.8rem;font-size:1.2rem;}}")
             with c.container(key=key):
                 if st.button(str(d.day), key="b" + key, use_container_width=True):
                     clicked = d
@@ -462,7 +464,10 @@ def page_calendar():
 PAGES = dict(home=page_home, login=page_login, intro=page_intro, ask=page_ask,
              result=page_result, timer=page_timer)
 if ss.page == "calendar":
-    page_calendar() if ss.user else go("login")
+    if ss.user:
+        page_calendar()
+    else:
+        go("login")
 else:
     PAGES[ss.page]()
 
