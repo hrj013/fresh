@@ -7,7 +7,7 @@ from urllib.parse import unquote
 import requests
 import streamlit as st
 
-from ui import board, check_assets, chime, img, pic, say
+from ui import board, check_assets, chime, img, say, talk
 
 APP_NAME = "환기요정"
 SIDOS = ["서울", "부산", "대구", "인천", "광주", "대전", "울산", "세종", "경기", "강원",
@@ -34,6 +34,9 @@ b, strong, h1, h2, h3, h4 {{ font-weight:400 !important; }}
 /* 그림 */
 .art {{ display:block; margin:0 auto; max-width:100%; }}
 .pic, .board {{ text-align:center; }}
+.speech {{ position:relative; container-type:inline-size; }}
+.stext {{ position:absolute; display:flex; align-items:center; justify-content:center; text-align:center;
+  line-height:1.25; color:{INK}; }}
 .board {{ position:relative; margin:0 auto; }}
 .board img {{ width:100%; }}
 .qtext {{ position:absolute; display:flex; flex-direction:column; align-items:center; justify-content:center;
@@ -267,7 +270,7 @@ def page_login():
 
 # ───────────── 화면: 인사 (2, 3번 그림) ─────────────
 def page_intro():
-    st.markdown(pic("intro1" if ss.intro == 0 else "intro2"), unsafe_allow_html=True)
+    st.markdown(talk("intro1" if ss.intro == 0 else "intro2"), unsafe_allow_html=True)
     if st.button("확인", type="primary", use_container_width=True):
         if ss.intro == 0:
             ss.intro = 1
@@ -366,7 +369,7 @@ def page_timer():
             st.audio(chime(evt), format="audio/wav", autoplay=True)
 
     vent = ss.timer["phase"] == "vent"
-    st.markdown(pic("vent" if vent else "wait", "80%"), unsafe_allow_html=True)
+    st.markdown(talk("vent" if vent else "wait", "80%"), unsafe_allow_html=True)
     st.fragment(run_every=1)(timer_view)()
     st.toggle("🔔 소리 켜기", key="sound_on", on_change=sound_preview)
     if st.button("타이머 종료", use_container_width=True):
