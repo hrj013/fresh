@@ -62,6 +62,54 @@ def board(html_text):
             f"width:{b['width']}%;height:{b['height']}%'>{html_text}</div></div>")
 
 
+# 말풍선 안의 글씨: 그림의 손글씨 위에 배경색 덮개를 얹고, 그 위에 앱 글꼴로 같은 말을 올림
+# 글씨 이름: (글씨, (왼쪽%, 위%, 너비%, 높이%), 글자 크기(그림 너비의 %))
+SPEECH = {
+    "intro1": ("안녕 나는<br>환기요정이야", (52.4, 21.1, 33.2, 37.5), 4.8),
+    "intro2": ("몇 가지만<br>알려주면 딱 맞는<br>환기시간 알려줄게", (49.8, 21.7, 43.4, 40.3), 4.2),
+    "vent": ("상쾌하다!", (26, 19.3, 48, 11.8), 7),
+    "wait": ("기다리는 중...", (19, 15.3, 56, 14.8), 6),
+}
+
+# 손글씨를 가리는 덮개 (왼쪽%, 위%, 너비%, 높이%) - 말풍선 테두리는 가리지 않게 글씨 모양대로 나눔
+COVERS = {
+    "intro1": [
+        (54.63, 21.94, 30.41, 34.17),
+        (52.2, 39.72, 11.38, 14.17),
+    ],
+    "intro2": [
+        (53.66, 21.11, 31.22, 40.83),
+        (51.71, 32.5, 38.05, 25.28),
+        (60.98, 48.61, 30.41, 14.44),
+    ],
+    "vent": [
+        (56.71, 17.65, 16.44, 10.59),
+        (40.27, 20.24, 16.99, 9.65),
+        (26.3, 21.65, 16.16, 9.65),
+        (69.04, 26.35, 4.11, 4.0),
+        (29.32, 28.24, 6.03, 5.18),
+    ],
+    "wait": [
+        (52.11, 11.6, 10.0, 12.35),
+        (61.05, 12.59, 8.95, 5.43),
+        (69.21, 14.81, 3.42, 3.46),
+        (36.32, 21.23, 6.84, 7.9),
+        (19.74, 23.95, 17.63, 13.09),
+    ],
+}
+
+
+
+def talk(name, width="100%"):
+    """요정 그림 + 말풍선 안에 앱 글꼴로 쓴 말 (제자리에서 위아래로 둥실)"""
+    text, (l, t, w, h), size = SPEECH[name]
+    covers = "".join(f"<div style='position:absolute;left:{a}%;top:{b}%;width:{c}%;height:{d}%;background:#FCFCFC'></div>"
+                     for a, b, c, d in COVERS[name])
+    return (f"<div class='pic bob' style='width:{width};margin:0 auto'><div class='speech'>{img(name)}{covers}"
+            f"<div class='stext' style='left:{l}%;top:{t}%;width:{w}%;height:{h}%;font-size:{size}cqw'>"
+            f"{text}</div></div></div>")
+
+
 def say(text, width=64):
     """요정 + 말풍선 (캘린더 설명용)"""
     return (f"<div class='askrow'><img class='art bob' style='width:{width}px' "
