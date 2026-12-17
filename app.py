@@ -8,6 +8,7 @@ import requests
 import streamlit as st
 
 from ui import board, check_assets, chime, img, pic, say, talk
+from advice import BUILDINGS, DIR_OF, DIRS8, SHAPES, SIDO_COORDS, analyze, fetch_weather
 
 APP_NAME = "환기요정"
 SIDOS = ["서울", "부산", "대구", "인천", "광주", "대전", "울산", "세종", "경기", "강원",
@@ -49,6 +50,15 @@ b, strong, h1, h2, h3, h4 {{ font-weight:400 !important; }}
 .rec {{ text-align:center; font-size:clamp(2rem, 9vw, 3rem); line-height:1.35; margin:1.2rem 0 .2rem; }}
 .rec b {{ font-size:1.15em; }}
 .sub {{ color:#8A8A8A; font-size:1.05rem; }}
+.tip {{ background:#fff; border:2px solid {INK}; border-radius:{SHAPE}; padding:.7rem 1rem; margin:.6rem 0;
+  font-size:1.05rem; line-height:1.55; text-align:left; }}
+.tip-t {{ font-size:1.2rem; margin-bottom:.15rem; }}
+.st-key-bld [data-testid="stHorizontalBlock"] {{ flex-wrap:nowrap !important; gap:4px !important; }}
+.st-key-bld [data-testid="stColumn"], .st-key-bld [data-testid="column"] {{ min-width:0 !important; flex:1 1 0 !important; width:auto !important; }}
+.st-key-bld [data-testid="stVerticalBlock"] {{ gap:4px !important; }}
+.bbody, .bcourt, .bblank {{ height:2.3rem; border-radius:6px; }}
+.bbody {{ background:#D5DADF; }}
+.bcourt {{ background:#FFF3B8; display:flex; align-items:center; justify-content:center; font-size:.8rem; color:#8A7A2A; }}
 .timer {{ font-size:4rem; text-align:center; font-variant-numeric: tabular-nums; line-height:1.1; }}
 /* 움직임 */
 .bob {{ animation: bob 2.2s ease-in-out infinite; }}
@@ -140,6 +150,15 @@ def to_int(v):
     try:
         return int(v)
     except (TypeError, ValueError):
+        return None
+
+
+@st.cache_data(ttl=600, show_spinner=False)
+def get_weather(sido):
+    """시·도 중심 위치의 바람·기온 (실패하면 None)"""
+    try:
+        return fetch_weather(*SIDO_COORDS[sido])
+    except Exception:
         return None
 
 
@@ -281,7 +300,43 @@ def page_intro():
 
 
 # ───────────── 화면: 질문 (4번 그림, 질문 하나씩) ─────────────
-QUESTIONS = ["우리 방은 얼마나 넓어?", "방에 몇 명이 있어?", "열 수 있는 창문은 몇 개야?", "어느 동네에 살아?"]
+QUESTIONS = ["우리 방은 얼마나 넓어?", "방에 몇 명이 있어?", "우리 건물은 어떤 모양이야?",
+             "열 수 있는 창문을 눌러서 칠해줘!", "어느 동네에 살아?"]
+WIN_STEP, LAST_STEP = 3, 4
+
+
+def window_grid(shape):
+    """건물 그림에서 칸을 눌러 색칠하면 그곳이 열 수 있는 창문. (위쪽이 북쪽)"""
+    if ss.get("wins_shape") != shape:        # 건물 모양을 바꾸면 칠한 칸 초기화
+        ss.wins, ss.wins_shape = set(), shape
+    sel = ss.wins
+    rows = [r.split() for r in BUILDINGS[shape]]
+    css, court_done = ["<style>"], False
+    with st.container(key="bld"):
+        for r, row in enumerate(rows):
+            for c, (col, ch) in enumerate(zip(st.columns(len(row)), row)):
+                cid = f"{r}_{c}"
+                if ch in DIR_OF:
+                    on = cid in sel
+                    css.append(f".st-key-win_{cid} div.stButton > button{{background:{'#6CC7B3' if on else '#fff'} !important;"
+                               f"border:2px solid {INK if on else '#9AA5AB'} !important;height:2.3rem;min-height:0;"
+                               f"padding:0;font-size:0;border-radius:6px !important;}}")
+                    with col.container(key=f"win_{cid}"):
+                        if st.button("\u00a0", key=f"wb_{cid}", use_container_width=True):
+                            sel.symmetric_difference_update({cid})
+                            st.rerun()
+                elif ch == "#":
+                    col.markdown("<div class='bbody'></div>", unsafe_allow_html=True)
+                elif ch == "c":
+                    col.markdown(f"<div class='bcourt'>{'' if court_done else '중정'}</div>", unsafe_allow_html=True)
+                    court_done = True
+                else:
+                    col.markdown("<div class='bblank'></div>", unsafe_allow_html=True)
+    css.append("</style>")
+    st.markdown("".join(css), unsafe_allow_html=True)
+    dirs = sorted({DIR_OF[ch] for r, row in enumerate(rows) for c, ch in enumerate(row)
+                   if ch in DIR_OF and f"{r}_{c}" in sel}, key=DIRS8.index)
+    return dict(cells=sorted(sel), dirs=dirs, windows=len(sel))
 
 
 def page_ask():
@@ -299,8 +354,14 @@ def page_ask():
         values = dict(people=st.number_input("인원수", min_value=1, step=1, value=int(ans.get("people", 2)),
                                              label_visibility="collapsed"))
     elif step == 2:
-        values = dict(windows=st.number_input("창문 개수", min_value=1, step=1, value=int(ans.get("windows", 1)),
-                                              label_visibility="collapsed"))
+        names = list(SHAPES)
+        shape = st.radio("건물 모양", names, index=names.index(ans.get("shape", "직사각형")),
+                         captions=[SHAPES[n] for n in names], label_visibility="collapsed")
+        values = dict(shape=shape)
+    elif step == WIN_STEP:
+        st.caption("위쪽이 북쪽이에요 · 칸을 누르면 색이 칠해지고(=창문), 다시 누르면 지워져요")
+        values = window_grid(ans.get("shape", "직사각형"))
+        st.caption(f"칠한 창문 {values['windows']}곳" + (f" · 방향: {'·'.join(values['dirs'])}" if values["dirs"] else ""))
     else:
         sido = st.selectbox("시·도", SIDOS, index=SIDOS.index(ans.get("sido", "대전")), label_visibility="collapsed")
         try:
@@ -326,13 +387,21 @@ def page_ask():
             ss.step -= 1
         st.rerun()
     if c2.button("환기시간 추천받기" if last else "확인", type="primary", use_container_width=True):
+        if step == WIN_STEP and values["windows"] == 0:
+            st.warning("열 수 있는 창문을 한 칸 이상 칠해줘!")
+            st.stop()
         ans.update(values)
         if not last:
             ss.step += 1
             st.rerun()
         area = ans["size"] * 3.3058 if ans["unit"] == "평" else ans["size"]
         interval, duration = recommend(area, ans["people"], int(ans["windows"]), ans["grade"])
-        ss.rec = dict(interval=interval, duration=duration, info=ans["info"], grade=ans["grade"])
+        tips = None
+        weather = get_weather(ans["sido"])
+        if weather:
+            res = analyze(weather, ans.get("dirs", []), ans.get("shape", "직사각형"), duration)
+            duration, tips = min(res["duration"], interval - 5), res["tips"]
+        ss.rec = dict(interval=interval, duration=duration, info=ans["info"], grade=ans["grade"], tips=tips)
         go("result")
 
 
@@ -346,6 +415,12 @@ def page_result():
                 f"<div class='bob' style='margin:.4rem 0 1rem'>{img('start_fairy', '92%')}</div>",
                 unsafe_allow_html=True)
     st.caption(f"{r['info']} · {r['duration']}분 환기 → {wait}분 대기를 반복해요")
+    if r.get("tips"):
+        for title, text in r["tips"]:
+            st.markdown(f"<div class='tip'><div class='tip-t'>{title}</div>{text}</div>", unsafe_allow_html=True)
+        st.caption("날씨 정보: Open-Meteo (시·도 중심 위치 기준) · 실내 온도는 알 수 없어서 바깥 기온으로 판단해요 · 건물 앞 실제 바람과 다를 수 있는 참고용 추정이에요")
+    else:
+        st.caption("바람·기온 정보를 가져오지 못해서 기본 추천만 보여드려요.")
     if r["grade"] == 4:
         st.info("미세먼지가 매우 나빠요. 짧게 환기하고 공기청정기를 함께 사용해보세요.")
     st.markdown("<div style='text-align:center;font-size:1.6rem;margin:.6rem 0'>"
